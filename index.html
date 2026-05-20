@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Global Timezone Planner</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: Inter, sans-serif;
+    }
+
+    body{
+      background: linear-gradient(135deg,#0f172a,#111827,#1e293b);
+      min-height:100vh;
+      color:white;
+      padding:40px 20px;
+    }
+
+    .container{
+      max-width:1200px;
+      margin:auto;
+    }
+
+    .header{
+      text-align:center;
+      margin-bottom:40px;
+    }
+
+    .header h1{
+      font-size:42px;
+      margin-bottom:10px;
+    }
+
+    .header p{
+      color:#cbd5e1;
+      font-size:18px;
+    }
+
+    .top-bar{
+      display:flex;
+      justify-content:center;
+      margin-bottom:30px;
+    }
+
+    .master-input{
+      background:#1e293b;
+      border:1px solid #334155;
+      padding:20px;
+      border-radius:20px;
+      display:flex;
+      gap:15px;
+      align-items:center;
+      flex-wrap:wrap;
+      box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .master-input label{
+      font-weight:600;
+      color:#e2e8f0;
+    }
+
+    input[type="datetime-local"]{
+      background:#0f172a;
+      color:white;
+      border:none;
+      padding:12px 15px;
+      border-radius:12px;
+      font-size:16px;
+      outline:none;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:20px;
+    }
+
+    .card{
+      background:rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      padding:24px;
+      border-radius:22px;
+      transition:0.3s;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .card:hover{
+      transform:translateY(-5px);
+      border-color:#38bdf8;
+      box-shadow:0 10px 25px rgba(56,189,248,0.2);
+    }
+
+    .timezone{
+      font-size:14px;
+      color:#94a3b8;
+      margin-bottom:10px;
+    }
+
+    .city{
+      font-size:24px;
+      font-weight:700;
+      margin-bottom:20px;
+    }
+
+    .time{
+      font-size:34px;
+      font-weight:800;
+      margin-bottom:10px;
+    }
+
+    .date{
+      color:#cbd5e1;
+      font-size:15px;
+    }
+
+    .badge{
+      position:absolute;
+      top:15px;
+      right:15px;
+      background:#0ea5e9;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .footer{
+      margin-top:40px;
+      text-align:center;
+      color:#94a3b8;
+      font-size:14px;
+    }
+
+    @media(max-width:768px){
+      .header h1{
+        font-size:30px;
+      }
+
+      .time{
+        font-size:28px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>🌍 Global Timezone Planner</h1>
+    <p>Convert and compare time across multiple regions instantly</p>
+  </div>
+
+  <div class="top-bar">
+    <div class="master-input">
+      <label>Select Base Time:</label>
+      <input type="datetime-local" id="masterDateTime">
+    </div>
+  </div>
+
+  <div class="grid" id="timezoneGrid"></div>
+
+  <div class="footer">
+    Built with ❤️ using HTML, CSS & JavaScript
+  </div>
+
+</div>
+
+<script>
+
+const zones = [
+  { city: "India", zone: "Asia/Kolkata", short: "IST" },
+  { city: "New York", zone: "America/New_York", short: "EST/EDT" },
+  { city: "Chicago", zone: "America/Chicago", short: "CST/CDT" },
+  { city: "Denver", zone: "America/Denver", short: "MST/MDT" },
+  { city: "Los Angeles", zone: "America/Los_Angeles", short: "PST/PDT" },
+  { city: "Alaska", zone: "America/Anchorage", short: "AKST" },
+  { city: "Hawaii", zone: "Pacific/Honolulu", short: "HST" },
+  { city: "London", zone: "Europe/London", short: "GMT/BST" },
+  { city: "Dubai", zone: "Asia/Dubai", short: "GST" },
+  { city: "Singapore", zone: "Asia/Singapore", short: "SGT" }
+];
+
+const grid = document.getElementById("timezoneGrid");
+const masterInput = document.getElementById("masterDateTime");
+
+function createCards() {
+  grid.innerHTML = "";
+
+  zones.forEach((z, index) => {
+
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="badge">${z.short}</div>
+      <div class="timezone">${z.zone}</div>
+      <div class="city">${z.city}</div>
+      <div class="time" id="time-${index}">--:--</div>
+      <div class="date" id="date-${index}">Loading...</div>
+    `;
+
+    grid.appendChild(card);
+  });
+}
+
+function updateTimes(baseDate = new Date()) {
+
+  zones.forEach((z, index) => {
+
+    const time = new Intl.DateTimeFormat("en-US", {
+      timeZone: z.zone,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true
+    }).format(baseDate);
+
+    const date = new Intl.DateTimeFormat("en-US", {
+      timeZone: z.zone,
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    }).format(baseDate);
+
+    document.getElementById(`time-${index}`).innerText = time;
+    document.getElementById(`date-${index}`).innerText = date;
+  });
+}
+
+function initDateTime() {
+
+  const now = new Date();
+
+  const offset = now.getTimezoneOffset();
+  const localISOTime = new Date(now.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0,16);
+
+  masterInput.value = localISOTime;
+
+  updateTimes(now);
+}
+
+masterInput.addEventListener("input", (e) => {
+  const selected = new Date(e.target.value);
+  updateTimes(selected);
+});
+
+createCards();
+initDateTime();
+
+</script>
+
+</body>
+</html>
